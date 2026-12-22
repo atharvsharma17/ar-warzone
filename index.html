@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#000000" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <link rel="manifest" href="/manifest.json" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>RealWorld Warzone</title>
+  </head>
+  <body>
+    <div id="gameContainer">
+      <video id="cameraFeed" class="hidden" autoplay playsinline webkit-playsinline muted></video>
+
+      <div id="hud">
+      <!-- Top-Left: Chamfered Tactical Cyan HP Panel -->
+      <div id="hpPanel" class="tac-panel">
+        <span class="tac-label">HP</span>
+        <div
+          id="hpBar"
+          class="hp-bar"
+          role="progressbar"
+          aria-label="Health"
+          aria-valuemin="0"
+          aria-valuemax="300"
+          aria-valuenow="300"
+        >
+          <span class="hp-seg filled"></span>
+          <span class="hp-seg filled"></span>
+          <span class="hp-seg filled"></span>
+          <span class="hp-seg filled"></span>
+          <span class="hp-seg filled"></span>
+          <span class="hp-seg filled"></span>
+          <span class="hp-seg filled"></span>
+          <span class="hp-seg filled"></span>
+          <span class="hp-seg filled"></span>
+          <span class="hp-seg filled"></span>
+        </div>
+        <span id="hpValue" class="tac-num">300</span>
+        <span id="hpLowTag" class="state-badge hidden">LOW</span>
+      </div>
+
+      <!-- Top-Center: Kill (Green) & Death (Red) Signs + Objective + FPS Counter + #diag -->
+      <div id="topCenterScore" class="tac-panel" aria-label="Kills, Deaths, and Match Goal">
+        <span class="score-stat score-kills" title="Kills">
+          <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
+            <circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2.2" />
+            <line x1="12" y1="2" x2="12" y2="7" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
+            <line x1="12" y1="17" x2="12" y2="22" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
+            <line x1="2" y1="12" x2="7" y2="12" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
+            <line x1="17" y1="12" x2="22" y2="12" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
+            <circle cx="12" cy="12" r="2.2" fill="currentColor" />
+          </svg>
+          <span class="score-tag">K</span>
+          <span id="killCount">0</span>
+        </span>
+        <span class="pill-divider" aria-hidden="true"></span>
+        <span class="score-goal" aria-label="First to 15 kills">FT15</span>
+        <span class="pill-divider" aria-hidden="true"></span>
+        <span class="score-stat score-deaths" title="Deaths">
+          <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
+            <path
+              fill="currentColor"
+              d="M12 2a8 8 0 0 0-8 8c0 2.7 1.3 5.1 3.4 6.5V19a1 1 0 0 0 1 1h7.2a1 1 0 0 0 1-1v-2.5A8 8 0 0 0 20 10a8 8 0 0 0-8-8zm-2.5 10a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm5 0a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3z"
+            />
+          </svg>
+          <span class="score-tag">D</span>
+          <span id="deathCount">0</span>
+        </span>
+      </div>
+      <div id="fpsCounter" role="button" tabindex="0" aria-label="Frames per second">-- FPS</div>
+      <div id="enemyHpMicro" class="hidden" aria-hidden="true">
+        <div id="enemyHpFill"></div>
+        <span id="enemyLowTag" class="hidden">ENEMY LOW</span>
+      </div>
+      <div id="diag" class="hidden" aria-live="polite"></div>
+
+      <!-- Top-Right: Collapsible Match Pill + Lobby/Settings Popovers + Kill Feed -->
+      <div id="topRightHud">
+        <div id="topRightBar">
+          <div id="matchPill" class="glass-pill">
+          <span id="trackingBadge" class="tracking-badge" title="Tracking Mode">INIT</span>
+          <span class="pill-divider" aria-hidden="true"></span>
+          <span id="connDot" class="conn-dot offline" aria-hidden="true"></span>
+          <span id="connText" class="conn-text">OFF</span>
+          <button
+            id="roomCodeBadge"
+            type="button"
+            title="Toggle Lobby"
+            aria-label="Open Lobby"
+            aria-expanded="false"
+            aria-controls="lobbyPanel"
+          >
+            <svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true">
+              <path
+                fill="currentColor"
+                d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"
+              />
+            </svg>
+            <span id="roomCodeText">LOBBY</span>
+          </button>
+          <span class="pill-divider" aria-hidden="true"></span>
+          <button
+            id="recenterBtn"
+            type="button"
+            aria-label="Recenter gyro"
+            title="Recenter Gyro"
+          >
+            <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
+              <path
+                fill="currentColor"
+                d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zm8.94 3A8.994 8.994 0 0 0 13 3.06V1h-2v2.06A8.994 8.994 0 0 0 3.06 11H1v2h2.06A8.994 8.994 0 0 0 11 20.94V23h2v-2.06A8.994 8.994 0 0 0 20.94 13H23v-2h-2.06zM12 19c-3.87 0-7-3.13-7-7s3.13-7 7-7 7 3.13 7 7-3.13 7-7 7z"
+              />
+            </svg>
+          </button>
+          <button
+            id="muteBtn"
+            type="button"
+            aria-label="Mute audio"
+            aria-pressed="false"
+            title="Mute / Unmute"
+          >
+            <svg id="muteIconOn" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true">
+              <path
+                fill="currentColor"
+                d="M3 9v6h4l5 5V4L7 9H3zm13.5 3a4.5 4.5 0 0 0-2.5-4.03v8.05A4.48 4.48 0 0 0 16.5 12zM14 3.23v2.06a7 7 0 0 1 0 13.42v2.06a9 9 0 0 0 0-17.54z"
+              />
+            </svg>
+            <svg
+              id="muteIconOff"
+              class="hidden"
+              viewBox="0 0 24 24"
+              width="15"
+              height="15"
+              aria-hidden="true"
+            >
+              <path
+                fill="currentColor"
+                d="M16.5 12a4.5 4.5 0 0 0-2.5-4.03v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51A8.8 8.8 0 0 0 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3 3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06a8.99 8.99 0 0 0 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4 9.91 6.09 12 8.18V4z"
+              />
+            </svg>
+          </button>
+          <button
+            id="settingsBtn"
+            type="button"
+            aria-label="Settings"
+            aria-expanded="false"
+            title="Settings"
+          >
+            <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
+              <path
+                fill="currentColor"
+                d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.49.49 0 0 0-.59-.22l-2.39.96a7.02 7.02 0 0 0-1.62-.94l-.36-2.54a.484.484 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96a.49.49 0 0 0-.59.22L2.74 8.87a.48.48 0 0 0 .12.61l2.03 1.58c-.05.3-.07.62-.07.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32a.48.48 0 0 0-.12-.61l-2.01-1.58zM12 15.6A3.6 3.6 0 1 1 12 8.4a3.6 3.6 0 0 1 0 7.2z"
+              />
+            </svg>
+          </button>
+          <button
+            id="helpBtn"
+            type="button"
+            aria-label="How to Play"
+            title="Controls & Tips"
+          >?</button>
+        </div>
+          <button
+            id="topRightToggleBtn"
+            type="button"
+            aria-label="Minimize match controls"
+            aria-expanded="true"
+            aria-controls="matchPill"
+            title="Toggle Controls"
+          >
+            <span id="topRightMiniDot" class="conn-dot offline" aria-hidden="true"></span>
+            <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
+              <path
+                fill="currentColor"
+                d="M4 6h16v2H4V6zm0 5h16v2H4v-2zm0 5h16v2H4v-2z"
+              />
+            </svg>
+          </button>
+        </div>
+
+        <!-- Compact Settings Popover -->
+        <section id="settingsPanel" class="glass-panel hidden" aria-label="Game Settings">
+          <div class="settings-row">
+            <label for="sensSlider">Aim Sens</label>
+            <input id="sensSlider" type="range" min="0.5" max="1.6" step="0.1" value="1.0" />
+            <span id="sensVal">1.0x</span>
+          </div>
+          <div class="settings-row">
+            <label for="reticleStyleSelect">Reticle</label>
+            <select id="reticleStyleSelect">
+              <option value="brackets">Brackets</option>
+              <option value="cross">Cross</option>
+              <option value="dot">Dot</option>
+            </select>
+            <select id="reticleSizeSelect" aria-label="Reticle Size">
+              <option value="sm">Sm</option>
+              <option value="md" selected>Md</option>
+              <option value="lg">Lg</option>
+            </select>
+          </div>
+          <div class="settings-row">
+            <label for="controlsSizeSelect">Buttons</label>
+            <select id="controlsSizeSelect">
+              <option value="compact">Compact</option>
+              <option value="standard" selected>Standard</option>
+              <option value="large">Large</option>
+            </select>
+          </div>
+          <label class="settings-check">
+            <input id="settingSound" type="checkbox" checked />
+            <span>Sound FX</span>
+          </label>
+          <label class="settings-check">
+            <input id="settingVibe" type="checkbox" checked />
+            <span>Vibration</span>
+          </label>
+          <label class="settings-check">
+            <input id="settingReducedVfx" type="checkbox" />
+            <span>Reduced Visual Effects</span>
+          </label>
+        </section>
+
+        <!-- Clean Player Lobby Popover (Callsign, Mode, Create/Join Room) -->
+        <section id="lobbyPanel" class="glass-panel hidden" aria-label="Multiplayer Lobby">
+          <div class="lobby-header">
+            <span class="lobby-title">SQUAD LOBBY</span>
+            <button
+              id="lobbyCollapseBtn"
+              type="button"
+              aria-label="Collapse Lobby"
+              title="Collapse Lobby"
+            >&minus;</button>
+          </div>
+          <div class="drawer-row">
+            <input
+              id="callsignInput"
+              type="text"
+              maxlength="12"
+              placeholder="CALLSIGN"
+              aria-label="Player Callsign"
+              autocomplete="nickname"
+              spellcheck="false"
+            />
+          </div>
+          <div class="drawer-row">
+            <button id="createRoomBtn" type="button">Create Room</button>
+            <span id="playerCount" aria-live="polite">P: 0</span>
+          </div>
+          <div class="drawer-row">
+            <input
+              id="joinCodeInput"
+              type="text"
+              maxlength="4"
+              placeholder="CODE"
+              aria-label="4-letter room code"
+              autocapitalize="characters"
+              autocomplete="off"
+              spellcheck="false"
+              enterkeyhint="go"
+            />
+            <button id="joinRoomBtn" type="button">Join</button>
+          </div>
+          <div id="lobbyStatus" aria-live="polite"></div>
+        </section>
+
+        <!-- Compact 3-Line Auto-Fading Kill Feed -->
+        <div id="killFeed" aria-live="polite" aria-label="Combat Feed"></div>
+      </div>
+
+      <!-- GPU-Accelerated Kill-Streak Banner -->
+      <div id="streakBanner" aria-live="assertive"></div>
+
+      <!-- Dynamic Tactical Cyan Reticle Brackets + Lock Ring -->
+      <div id="crosshair" aria-hidden="true">
+        <svg id="crosshairSvg" viewBox="0 0 44 44" width="44" height="44">
+          <circle class="ret-lock-ring" cx="22" cy="22" r="15.5" />
+          <path class="ret-tick top" d="M16 7 L22 4 L28 7" />
+          <path class="ret-tick bottom" d="M16 37 L22 40 L28 37" />
+          <path class="ret-tick left" d="M7 16 L4 22 L7 28" />
+          <path class="ret-tick right" d="M37 16 L40 22 L37 28" />
+          <circle class="ret-dot" cx="22" cy="22" r="2" />
+        </svg>
+
+        <!-- Hitmarker X (White/Gold) & Shield/Blocked Icon -->
+        <div id="hitmarkerOverlay">
+          <svg id="hitmarkerX" viewBox="0 0 44 44" width="38" height="38">
+            <line x1="10" y1="10" x2="17" y2="17" />
+            <line x1="34" y1="10" x2="27" y2="17" />
+            <line x1="10" y1="34" x2="17" y2="27" />
+            <line x1="34" y1="34" x2="27" y2="27" />
+          </svg>
+          <svg id="hitmarkerShield" viewBox="0 0 24 24" width="26" height="26">
+            <path
+              d="M12 2L4 5v6.09c0 5.05 3.41 9.76 8 10.91 4.59-1.15 8-5.86 8-10.91V5l-8-3zm0 18c-3.4-.97-6-4.76-6-8.91V6.3l6-2.25 6 2.25v4.79c0 4.15-2.6 7.94-6 8.91z"
+              fill="currentColor"
+            />
+            <path d="M9 11h6v2H9z" fill="currentColor" />
+          </svg>
+        </div>
+
+        <!-- Pooled Floating Damage Numbers (reused ring buffer, zero GC) -->
+        <div id="damageNumbersLayer"></div>
+
+        <span id="shotFeedback" aria-live="polite"></span>
+      </div>
+
+      <!-- Bottom-Left: Compact Kill Count Above Circular Ammo Badge -->
+      <div id="weaponCard">
+        <div id="hudKillBadge" role="status" aria-label="Kills: 0">
+          <svg viewBox="0 0 24 24" width="10" height="10" aria-hidden="true">
+            <circle cx="12" cy="12" r="7" fill="none" stroke="currentColor" stroke-width="2.2" />
+            <line x1="12" y1="2" x2="12" y2="7" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
+            <line x1="12" y1="17" x2="12" y2="22" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
+            <line x1="2" y1="12" x2="7" y2="12" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
+            <line x1="17" y1="12" x2="22" y2="12" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
+          </svg>
+          <span id="hudKillCount">0</span>
+        </div>
+        <div class="ammo-badge-row">
+          <div id="ammoBadge" role="status" aria-label="Ammo 4 bullets remaining">
+            <svg id="ammoIcon" viewBox="0 0 16 16" width="11" height="11" aria-hidden="true">
+              <path
+                fill="currentColor"
+                d="M8 1.2C9.5 3.1 10.2 5 10.2 6.8V13h.8v1.8H5V13h.8V6.8C5.8 5 6.5 3.1 8 1.2z"
+              />
+            </svg>
+            <span id="ammoCurrent">4</span>
+          </div>
+          <span id="ammoStateTag" class="state-badge hidden">LOW</span>
+        </div>
+      </div>
+
+      <!-- SMG-Only Realistic ADS Scope Overlay (GPU-composited) -->
+      <div id="scopeOverlay" aria-hidden="true">
+        <img
+          id="scopeImg"
+          src="/assets/gun-scope.png"
+          alt=""
+          draggable="false"
+        />
+      </div>
+
+      <!-- Pure GPU CSS VFX Layer (tracer streak + crosshair hit ring) -->
+      <div id="vfxLayer" aria-hidden="true">
+        <div id="tracerLine"></div>
+        <div id="hitRing"></div>
+      </div>
+
+      <!-- 2.5D Realistic Image Weapon Viewmodel (Perspective 3D Stage) -->
+      <div id="weaponPerspectiveStage" aria-hidden="true">
+        <div id="weaponOverlay" class="weapon-rifle">
+          <div id="weaponRig">
+            <img
+              id="weaponImg"
+              src="/assets/gun-pistol.png"
+              alt=""
+              draggable="false"
+            />
+            <div id="muzzleFlash"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom-Right: Circular Cyan-Ringed FIRE, RELOAD & SMG-Only ADS Controls -->
+      <div id="thumbControls" class="hidden">
+        <button
+          id="scopeBtn"
+          class="tac-circle-btn"
+          type="button"
+          hidden
+          aria-label="Toggle ADS Scope"
+          aria-pressed="false"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="7.5" />
+            <line x1="12" y1="2" x2="12" y2="6.5" />
+            <line x1="12" y1="17.5" x2="12" y2="22" />
+            <line x1="2" y1="12" x2="6.5" y2="12" />
+            <line x1="17.5" y1="12" x2="22" y2="12" />
+            <circle cx="12" cy="12" r="1.5" class="scope-btn-dot" />
+          </svg>
+          <span>ADS</span>
+        </button>
+        <button id="reloadBtn" class="img-action-btn tac-circle-btn" type="button" aria-label="Reload">
+          <img src="/assets/btn-reload.webp" alt="Reload" draggable="false" />
+          <svg id="reloadProgressRing" viewBox="0 0 64 64" aria-hidden="true">
+            <circle class="reload-ring-track" cx="32" cy="32" r="29" />
+            <circle id="reloadRingFill" class="reload-ring-fill" cx="32" cy="32" r="29" />
+          </svg>
+          <span id="reloadBtnLabel">RELOAD</span>
+        </button>
+        <button id="shootBtn" class="img-action-btn tac-circle-btn hidden" type="button" aria-label="Fire">
+          <img src="/assets/fire.webp" alt="Fire" draggable="false" />
+        </button>
+      </div>
+
+      <!-- Unified Full-Screen Emblem Startup & Loading Page -->
+      <div
+        id="emblemLoadingScreen"
+        role="region"
+        aria-label="RealWorld Warzone Startup"
+      >
+        <img
+          id="emblemLoadingLogo"
+          src="/assets/emblem-logo.png"
+          alt="RealWorld Warzone"
+          draggable="false"
+        />
+        <div
+          id="emblemLoadingTrack"
+          class="hidden"
+          role="progressbar"
+          aria-label="Loading RealWorld Warzone"
+          aria-valuemin="0"
+          aria-valuemax="100"
+          aria-valuenow="0"
+        >
+          <div id="emblemLoadingLine"></div>
+        </div>
+        <div id="systemStatusBanner" class="hidden" role="status" aria-live="polite"></div>
+        <div id="startupActions">
+          <button id="startBtn" type="button">START GAME</button>
+          <button id="startupRetryBtn" class="hidden" type="button">RETRY</button>
+          <button id="startupContinueBtn" class="hidden" type="button">PLAY WITHOUT CAM</button>
+        </div>
+      </div>
+
+      <!-- Lightweight First-Time Tutorial Overlay -->
+      <div id="tutorialOverlay" class="hidden" role="dialog" aria-label="Quick Combat Tips">
+        <div class="tutorial-card tac-panel">
+          <div class="tutorial-title">COMBAT BRIEFING</div>
+          <ul class="tutorial-list">
+            <li><strong>Aim:</strong> Move your phone or drag the screen. Tap <strong>Recenter</strong> if drift builds up.</li>
+            <li><strong>Fire &amp; Reload:</strong> Hold <strong>FIRE</strong> to shoot. Tap <strong>RELOAD</strong> when low (gun tilts down while refilling).</li>
+            <li><strong>Unlock Weapons:</strong> Start with <strong>Pistol</strong> → 3 kills for <strong>Rifle</strong> → 5 Rifle kills for <strong>SMG + ADS Scope</strong>. First to <strong>15 Kills</strong> wins.</li>
+          </ul>
+          <button id="dismissTutorialBtn" type="button">GOT IT</button>
+        </div>
+      </div>
+
+      <!-- Pulsing Cyan Spawn Protection Border -->
+      <div id="shieldBorder" aria-hidden="true"></div>
+
+      <!-- Full-Screen Damage Vignette & Low-HP Pulse -->
+      <div id="damageVignette" aria-hidden="true"></div>
+
+      <!-- Eliminated / Respawn Overlay -->
+      <div id="eliminatedOverlay" class="hidden" role="alert" aria-live="assertive">
+        <div class="eliminated-card">
+          <div class="eliminated-title">ELIMINATED</div>
+          <div id="respawnCountdown">Respawning in 3s…</div>
+        </div>
+      </div>
+
+      <!-- Synchronized Match End / Rematch Overlay -->
+      <div id="matchResultOverlay" class="hidden" role="dialog" aria-live="assertive">
+        <div class="match-result-card">
+          <div id="matchResultTitle">VICTORY</div>
+          <div id="matchResultScore">Player 10 – 4 Enemy</div>
+          <div class="match-stats-grid">
+            <div class="stat-box">
+              <span class="stat-label">KILLS</span>
+              <span id="statKills" class="stat-value">0</span>
+            </div>
+            <div class="stat-box">
+              <span class="stat-label">DEATHS</span>
+              <span id="statDeaths" class="stat-value">0</span>
+            </div>
+            <div class="stat-box">
+              <span class="stat-label">ACCURACY</span>
+              <span id="statAcc" class="stat-value">0%</span>
+            </div>
+          </div>
+          <button id="playAgainBtn" type="button">Rematch</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Portrait Orientation Prompt (shown only in portrait via CSS media query) -->
+    <div id="rotateOverlay" role="alert" aria-live="polite">
+      <div class="rotate-card">
+        <svg class="rotate-icon" viewBox="0 0 48 48" width="54" height="54" aria-hidden="true">
+          <rect
+            x="14"
+            y="6"
+            width="20"
+            height="36"
+            rx="4"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.5"
+          />
+          <circle cx="24" cy="37" r="1.8" fill="currentColor" />
+          <path
+            d="M38 14c4 4 6 9 6 14M44 28l-4-2m4 2l1-4"
+            fill="none"
+            stroke="#ff9e2c"
+            stroke-width="2.5"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+        </svg>
+        <div class="rotate-title">Rotate Your Device</div>
+        <div class="rotate-sub">Rotate your device horizontally to play</div>
+      </div>
+    </div>
+    </div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
