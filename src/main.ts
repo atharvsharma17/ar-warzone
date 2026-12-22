@@ -1798,7 +1798,14 @@ async function bootstrap(): Promise<void> {
     void runStartupSequence(true);
   };
 
+  const handleCapacitorCameraGranted = (): void => {
+    if (!isGameplayStarted && !isStarting && !startupRetryBtn.classList.contains('hidden')) {
+      void runStartupSequence(false);
+    }
+  };
+
   document.addEventListener('pointerdown', handleGameplayFullscreenRestore, { passive: true });
+  window.addEventListener('capacitorCameraGranted', handleCapacitorCameraGranted);
   startButton.addEventListener('click', handleStartButtonTap);
   startupRetryBtn.addEventListener('click', handleRetryStartTap);
   startupContinueBtn.addEventListener('click', handleContinueNoCamTap);
@@ -2231,6 +2238,7 @@ async function bootstrap(): Promise<void> {
       window.removeEventListener('keydown', handleReloadKey);
       document.removeEventListener('visibilitychange', handleVisibilityChange);
       document.removeEventListener('pointerdown', handleGameplayFullscreenRestore);
+      window.removeEventListener('capacitorCameraGranted', handleCapacitorCameraGranted);
       releaseWakeLock();
       startButton.removeEventListener('click', handleStartButtonTap);
       startupRetryBtn.removeEventListener('click', handleRetryStartTap);

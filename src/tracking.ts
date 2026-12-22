@@ -382,7 +382,12 @@ export async function initTracking(
     } catch (err) {
       const errName = err instanceof Error ? err.name : '';
       if (errName === 'NotAllowedError' || errName === 'PermissionDeniedError') {
-        lastCameraError = 'Camera permission denied — allow camera in browser settings';
+        const isNativeCapacitor = Boolean(
+          (window as Window & { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor?.isNativePlatform?.(),
+        );
+        lastCameraError = isNativeCapacitor
+          ? 'Camera permission denied — allow Camera in App Settings'
+          : 'Camera permission denied — allow camera in browser settings';
       } else if (errName === 'NotFoundError' || errName === 'DevicesNotFoundError') {
         lastCameraError = 'No rear camera found';
       } else if (errName === 'NotReadableError' || errName === 'TrackStartError') {
