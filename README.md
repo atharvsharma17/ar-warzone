@@ -4,7 +4,7 @@
 ![Vite](https://img.shields.io/badge/Vite-8-646CFF?style=flat-square&logo=vite&logoColor=white)
 ![Capacitor](https://img.shields.io/badge/Capacitor-9-119EFF?style=flat-square&logo=capacitor&logoColor=white)
 ![Android APK](https://img.shields.io/badge/Android-APK-3DDC84?style=flat-square&logo=android&logoColor=white)
-![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=flat-square)
+![License: All Rights Reserved](https://img.shields.io/badge/License-All%20Rights%20Reserved%20(Non--Commercial)-red.svg?style=flat-square)
 
 An augmented reality multiplayer FPS shooter built with **TypeScript**, **Vite**, **MediaPipe Pose**, **PeerJS**, and **Capacitor** — turn any room or outdoor space into a live-camera arena on Android and mobile web.
 
@@ -84,4 +84,4 @@ cd android
 
 ## License
 
-This project is licensed under the [MIT License](LICENSE).
+All Rights Reserved (Non-Commercial) — see [LICENSE](LICENSE). Viewing and personal play via official Releases only; no copying, modification, redistribution, or commercial use without written permission.
